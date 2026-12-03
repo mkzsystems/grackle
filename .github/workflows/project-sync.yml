@@ -1,11 +1,12 @@
 # pm-framework v1.0
 name: Project sync
 
-# Reconciles GitHub PM objects (labels, milestones, and — org edition — issue-type and
-# board-field validation) from .github/project.yml via scripts/project-sync.sh. The
-# script is non-destructive. Org issue types and Projects v2 cannot be written by the
-# default token, so a maintainer PAT is provided as PROJECT_ADMIN_TOKEN; without it the
-# run degrades to a warn-only validation pass.
+# Reconciles GitHub PM objects from .github/project.yml via scripts/project-sync.sh:
+# labels and milestones, issue-type validation (org edition only) and board-field
+# validation (both editions). The script is non-destructive. Org issue types and
+# Projects v2 are out of the default token's reach, so a maintainer PAT is provided as
+# PROJECT_ADMIN_TOKEN; without it the run still writes labels and milestones with the
+# default token, and skips the two validations with a warning.
 
 on:
   push:

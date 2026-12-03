@@ -6,7 +6,7 @@ Grackle syncs issues, PRs and milestones from every org and repo you point it at
 
 ## Status
 
-Design complete, implementation not started. See:
+Design complete, implementation under way. See:
 
 - [`docs/DESIGN.md`](docs/DESIGN.md), the design doc and settled decisions
 - [`docs/tasks/`](docs/tasks/), agent-ready specs for each MVP step, in order
