@@ -99,7 +99,8 @@ milestones and validates issue types and board fields. It runs locally with a `g
 has `repo`, `project` and `admin:org`, or in the `project-sync` workflow on pushes to `main` that
 touch `.github/project.yml`. The workflows need the repository secret **`PROJECT_ADMIN_TOKEN`**
 (a fine-grained or classic PAT with those scopes) on `mkzsystems/grackle`; without it
-`project-sync` degrades to a warn-only validation pass and `project-add` skips with a notice.
+`project-sync` still writes labels and milestones with the default token and skips the two
+validations with a warning, and `project-add` skips with a notice.
 
 ## Decision records & RFCs
 
