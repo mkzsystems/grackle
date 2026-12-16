@@ -363,6 +363,13 @@ versions and `make check` runs everything CI runs except the macOS and a11y jobs
 | `pr-title-lint` | Conventional Commit title, lowercase subject | from the framework |
 | `labeler` | `component:*` by path | advisory |
 | `project-sync` | on `main` pushes touching `.github/project.yml` | needs `PROJECT_ADMIN_TOKEN` |
+
+**On GitLab** (development moves there; GitHub keeps the public source and is pushed to at each
+release): `.gitlab-ci.yml` runs `go`, `lint`, `vuln` and `generate-check` on the self-hosted
+Linux runners, with the same Makefile targets and Go pinned to `go.mod`'s toolchain, plus the
+framework's title and changelog rules. There is no macOS runner there yet, so the `macos` job
+runs only on GitHub, when `main` is pushed there; `cgo-check` still builds every darwin target
+with `CGO_ENABLED=0` on each merge request.
 | `release-config` | `goreleaser check` (from 1.11) | the release config parses |
 
 Not on every PR: `release` on `v*` tags (1.11), which pins `sigstore/cosign-installer@v4.1.2`
