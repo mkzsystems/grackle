@@ -1,0 +1,76 @@
+# CI on GitLab (gitlab.jomkz.com), on the runner machines: Ubuntu 24.04 VMs, the shell executor.
+# No job names a runner tag, so they run on the default pool. The checks are the Linux ones
+# .github/workflows/ci.yml ran on GitHub's runners, each through the Makefile, as there:
+#
+#   go              fmt-check, mod-check, vet, build, cgo-check (CGO_ENABLED=0 per target), test
+#   lint            golangci-lint at the Makefile's pinned version
+#   vuln            govulncheck at the Makefile's pinned version
+#   generate-check  generated code is current and committed
+#
+# ci.yml's macOS job is not ported: there is no macOS runner on GitLab (the same as
+# second-brain-imap's). cgo-check still builds every target with CGO_ENABLED=0.
+#
+# And, in merge request pipelines, the two rules from the framework's hub: a Conventional title,
+# and a CHANGELOG.md entry unless the merge request carries the no-changelog label.
+#
+# Go is the toolchain go.mod names, checked against its published SHA-256 and kept in the runner's
+# home; a job fails if go.mod's toolchain and this file's pin differ.
+
+include:
+  - project: mkzsystems/pm-framework
+    ref: main
+    file: ci/policy.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+variables:
+  GO_VERSION: "1.26.9"
+  # go1.26.9.linux-amd64.tar.gz, from https://go.dev/dl/
+  GO_SHA256: "42d158b4d8f7b61ac0a830567c940a86098fb7aac52e467a5ebec03ef5cc2f8d"
+
+.go:
+  before_script:
+    - |
+      want="$(awk '$1 == "toolchain" {print $2}' go.mod)"
+      if [ "go$GO_VERSION" != "$want" ]; then
+        echo "go.mod's toolchain is $want, but this pipeline pins go$GO_VERSION."
+        echo "Update GO_VERSION and GO_SHA256 in .gitlab-ci.yml."
+        exit 1
+      fi
+      d="$HOME/.local/go/$GO_VERSION"
+      if [ ! -x "$d/bin/go" ]; then
+        mkdir -p "$HOME/.local/go"
+        t="$(mktemp)"
+        curl -fsSLo "$t" "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz"
+        echo "$GO_SHA256  $t" | sha256sum -c -
+        # Unpacked beside its place and moved in whole, so two jobs starting at once cannot
+        # leave half a toolchain behind.
+        new="$(mktemp -d "$HOME/.local/go/.new.XXXXXX")"
+        tar -xzf "$t" -C "$new" --strip-components=1 && rm -f "$t"
+        mv -T "$new" "$d" 2>/dev/null || rm -rf "$new"
+      fi
+      export PATH="$d/bin:$PATH" GOTOOLCHAIN=local
+    - go version
+
+go:
+  extends: .go
+  script:
+    - make fmt-check mod-check vet build cgo-check test
+
+lint:
+  extends: .go
+  script:
+    - make lint
+
+vuln:
+  extends: .go
+  script:
+    - make vuln
+
+generate-check:
+  extends: .go
+  script:
+    - make generate-check
